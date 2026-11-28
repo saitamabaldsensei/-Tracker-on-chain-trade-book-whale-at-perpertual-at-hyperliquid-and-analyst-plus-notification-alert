@@ -1,0 +1,94 @@
+
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract HyperliquidWhaleWatch {
+
+    address public owner;
+
+    struct WhaleTrade {
+        address trader;
+        string market;
+        bool isLong;
+        uint256 sizeUSD;
+        uint256 entryPrice;
+        uint256 timestamp;
+    }
+
+    WhaleTrade[] public trades;
+
+    uint256 public whaleThreshold = 100000;
+
+    event WhaleDetected(
+        address indexed trader,
+        string market,
+        bool isLong,
+        uint256 sizeUSD,
+        uint256 timestamp
+    );
+
+    event TradeRecorded(
+        address indexed trader,
+        string market,
+        uint256 sizeUSD
+    );
+
+    constructor() {
+        owner = msg.sender;
+    }
+
+    modifier onlyOwner() {
+        require(msg.sender == owner, "Not owner");
+        _;
+    }
+
+    function recordWhaleTrade(
+        address trader,
+        string calldata market,
+        bool isLong,
+        uint256 sizeUSD,
+        uint256 entryPrice
+    ) external onlyOwner {
+
+        trades.push(WhaleTrade({
+            trader: trader,
+            market: market,
+            isLong: isLong,
+            sizeUSD: sizeUSD,
+            entryPrice: entryPrice,
+            timestamp: block.timestamp
+        }));
+
+        emit TradeRecorded(
+            trader,
+            market,
+            sizeUSD
+        );
+
+        if (sizeUSD >= whaleThreshold) {
+            emit WhaleDetected(
+                trader,
+                market,
+                isLong,
+                sizeUSD,
+                block.timestamp
+            );
+        }
+    }
+
+    function setWhaleThreshold(
+        uint256 newThreshold
+    ) external onlyOwner {
+        whaleThreshold = newThreshold;
+    }
+
+    function getTotalTrades()
+        external view returns (uint256) {
+        return trades.length;
+    }
+
+    function getTrade(uint256 index)
+        external view returns (WhaleTrade memory) {
+        return trades[index];
+    }
+}
